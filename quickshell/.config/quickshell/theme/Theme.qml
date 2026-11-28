@@ -7,16 +7,16 @@ QtObject {
     readonly property bool winter: Winter.themeOverride && Winter.barOn
 
     // Colors (from the wallpaper)
-    readonly property color background: "#0C1419"
-    readonly property color barBackground: winter ? Winter.barTint : "#bb0C1419"   // semi-transparent
+    readonly property color background: "#0D1419"
+    readonly property color barBackground: winter ? Winter.barTint : "#bb0D1419"   // semi-transparent
 
     // accent: wallust's color4, but never darker than this lightness (0 = black, 1 = white)
     readonly property real minAccentLightness: 0.65
-    readonly property color accentRaw: "#85868E"
+    readonly property color accentRaw: "#7C6657"
     readonly property color accent: winter ? Winter.barAccent : Qt.hsla(Math.max(0, accentRaw.hslHue), accentRaw.hslSaturation, Math.max(accentRaw.hslLightness, minAccentLightness), 1.0)
-    readonly property color text: winter ? Winter.barText : "#A5C1C8"
-    readonly property color inactiveWorkspace: winter ? Winter.barInactive : "#5B767C"
-    readonly property color activeWorkspace: winter ? Winter.barText : "#A5C1C8"
+    readonly property color text: winter ? Winter.barText : "#D7C3B2"
+    readonly property color inactiveWorkspace: winter ? Winter.barInactive : "#877768"
+    readonly property color activeWorkspace: winter ? Winter.barText : "#D7C3B2"
 
     // Spacing & Sizing
     readonly property int bubbleHeight: 30
@@ -25,7 +25,7 @@ QtObject {
 
     // Text properties
     readonly property int textSize: Config.theme.get("font.barSize", 20)
-    readonly property string fontFamily: Config.theme.get("font.family", "JetBrainsMono Nerd Font")   // settings window -> Theme
+    readonly property string fontFamily: Config.theme.get("font.family", "sans-serif")   // settings window -> Theme
 
     readonly property int gapSize: 5
     readonly property int barPadding: 8
