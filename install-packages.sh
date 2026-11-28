@@ -45,6 +45,19 @@ PACMAN_PKGS=(
     power-profiles-daemon
     # case RGB (rgb/.config/rgb/rgbctl): RAM + motherboard
     openrgb
+    # Neovim (nvim/.config/nvim) + what it needs: plugin/tool installs (Mason uses
+    # npm, go, cargo, unzip), treesitter parsers, picker, clipboard, lazygit, QML LSP
+    neovim
+    tree-sitter-cli
+    ripgrep
+    fd
+    lazygit
+    wl-clipboard
+    unzip
+    npm
+    go
+    rust
+    qt6-declarative
 )
 
 echo "=== Installing Official Packages ==="

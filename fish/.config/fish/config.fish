@@ -1,3 +1,7 @@
+# Neovim is the default editor (git commits, sudoedit, crontab, ...)
+set -gx EDITOR nvim
+set -gx VISUAL nvim
+
 if status is-interactive
     # Prompt + fastfetch colors follow the desktop theme (wallust / winter mode).
     # ~/.config/scripts/term-theme writes ~/.cache/term-theme and sends SIGUSR2

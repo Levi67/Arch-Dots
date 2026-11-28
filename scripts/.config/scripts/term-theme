@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# term-theme - color the starship prompt and fastfetch to match the desktop theme.
+# term-theme - color the starship prompt, fastfetch and neovim to match the desktop theme.
 #
 # Palette: winter mode on -> icy palette; otherwise the wallust palette
 # (~/.cache/term-theme/wallust.palette, written by the wallust "term_theme" template).
-# Writes ~/.cache/term-theme/{starship.toml,fastfetch.args}, then tells every
+# Writes ~/.cache/term-theme/{starship.toml,fastfetch.args,nvim.lua}, then tells every
 # open interactive fish to repaint its prompt (SIGUSR2, see config.fish).
 #
 # Called by wallpaper-theme (after wallust) and winterctl (on every change).
@@ -44,6 +44,12 @@ tmp=$(mktemp "$OUT/.starship.XXXXXX")
 # fastfetch: one argument per line (fish_greeting reads it with `cat`)
 printf '%s\n' --logo-color-1 "$accent" --logo-color-2 "$accent" \
     --color-keys "$accent" --color-title "$accent" >"$OUT/fastfetch.args"
+
+# neovim: Lua palette; nvim watches this directory and recolors its UI live
+# (written via mv so the watcher never reads a half-written file)
+tmp=$(mktemp "$OUT/.nvim.XXXXXX")
+printf 'return { accent = "%s", branch = "%s", status = "%s", muted = "%s" }\n' \
+    "$accent" "$branch" "$status" "$muted" >"$tmp" && mv -f "$tmp" "$OUT/nvim.lua"
 
 # repaint open prompts; drop pids of shells that are gone
 if [[ -d $PIDS ]]; then
