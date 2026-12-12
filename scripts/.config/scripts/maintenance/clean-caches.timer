@@ -1,5 +1,5 @@
 [Unit]
-Description=Monthly yay build cache cleanup
+Description=Monthly cache cleanup (pip, uv, yay)
 
 [Timer]
 OnCalendar=monthly

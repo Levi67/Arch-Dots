@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Trims ~/.cache/yay. yay keeps every AUR package's clone plus every downloaded source and
+# Monthly cache cleanup (clean-caches.timer).
+#
+# pip + uv: package download caches, fully cleared. Installed venvs keep working;
+# the next install just downloads again.
+#
+# yay: trims ~/.cache/yay. yay keeps every AUR package's clone plus every downloaded source and
 # built package of every version forever; paccache doesn't touch it. This removes:
 #   1. folders of packages that are no longer installed
 #   2. folders not touched for $days days
@@ -10,6 +15,15 @@ set -uo pipefail
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/yay"
 days="${1:-30}"
 keep_days="${2:-7}"
+
+for tool in pip uv; do
+    command -v "$tool" >/dev/null || continue
+    dir="${XDG_CACHE_HOME:-$HOME/.cache}/$tool"
+    b=$(du -sm "$dir" 2>/dev/null | cut -f1)
+    if [ "$tool" = pip ]; then pip cache purge >/dev/null 2>&1; else uv cache clean >/dev/null 2>&1; fi
+    echo "$tool cache: ${b:-0} MB -> $(du -sm "$dir" 2>/dev/null | cut -f1 || echo 0) MB"
+done
+
 [ -d "$cache" ] || exit 0
 before=$(du -sm "$cache" | cut -f1)
 

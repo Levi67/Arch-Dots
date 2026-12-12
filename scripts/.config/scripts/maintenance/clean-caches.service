@@ -1,0 +1,6 @@
+[Unit]
+Description=Clear pip/uv caches and old AUR builds from the yay cache
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/scripts/maintenance/clean-caches
