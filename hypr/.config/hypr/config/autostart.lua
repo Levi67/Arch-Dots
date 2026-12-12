@@ -6,7 +6,7 @@ local autostart_apps = {
     "qs --no-duplicate --path ~/.config/quickshell/popups.qml",
     "easyeffects --gapplication-service",
     "flatpak run me.amankhanna.opendeck --hide",
-    "waypaper --restore",
+    "~/.config/scripts/wallpaper/wallpaper-set --restore",  -- awww for images, mpvpaper for videos
     "systemctl --user start hyprpolkitagent",
     "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
     "env WEBKIT_DISABLE_DMABUF_RENDERER=1 rquickshare",

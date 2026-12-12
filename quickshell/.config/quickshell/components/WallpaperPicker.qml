@@ -174,15 +174,18 @@ Scope {
         const f = filtered[i];
         if (!f)
             return;
-        const cmd = ["waypaper", "--wallpaper", f.path];
-        if (backend !== "")
-            cmd.push("--backend", backend);
+        // auto (default): wallpaper-set picks awww for images, mpvpaper for videos
+        // and writes ~/.cache/wallpaper/current -> wallpaper-watch rebuilds the colors.
+        // A backend chosen in settings still goes through waypaper (+ wallpaper-save).
+        const cmd = backend === ""
+            ? [Quickshell.env("HOME") + "/.config/scripts/wallpaper/wallpaper-set", f.path]
+            : ["waypaper", "--wallpaper", f.path, "--backend", backend];
         applyProc.command = cmd;
         applyProc.running = true;
         closePicker();
     }
 
-    // waypaper sets the wallpaper and runs your post_command (wallpaper-save) -> theme update
+    // wallpaper-set (or waypaper + wallpaper-save) sets it -> wallpaper-watch updates the theme
     Process {
         id: applyProc
     }

@@ -74,12 +74,12 @@ SPage {
             }
         }
         SRow {
-            label: "waypaper backend"
+            label: "Wallpaper backend"
             SCombo {
                 Layout.preferredWidth: 200
                 options: [
                     {
-                        label: "waypaper default",
+                        label: "auto (awww / mpvpaper)",
                         value: ""
                     },
                     "swww", "hyprpaper", "mpvpaper", "swaybg", "wallutils", "feh", "xwallpaper"]

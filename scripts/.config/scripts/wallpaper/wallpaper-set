@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Usage: wallpaper-set /path/to/video-or-image
-# Starts mpvpaper with the file and tells the watcher service to rebuild the theme.
+#        wallpaper-set --restore          (re-apply the last wallpaper, used at login)
+#
+# Picks the backend by file type so stills don't pay for a whole mpv player:
+#   images (incl. animated gif) -> awww   (~20-40 MB)
+#   videos                      -> mpvpaper
+# Only one backend runs at a time; the other is stopped to free its memory.
+# Writing ~/.cache/wallpaper/current at the end triggers wallpaper-watch,
+# which rebuilds the Quickshell/kitty colors (wallust).
 set -uo pipefail
 
 tag="set"
@@ -14,41 +21,83 @@ fail() { log ERROR "$*"; exit 1; }
 
 log INFO "=== wallpaper-set started (pid $$) ==="
 
-[ $# -ge 1 ] || fail "usage: wallpaper-set <file>"
-[ -f "$1" ]  || fail "file not found: $1"
-command -v mpvpaper >/dev/null || fail "missing dependency: mpvpaper"
+restore=0
+if [ "${1:-}" = "--restore" ]; then
+    restore=1
+    [ -f "$cache/current" ] || fail "--restore: nothing saved in $cache/current yet"
+    set -- "$(cat "$cache/current")"
+    log INFO "restoring last wallpaper: $1"
+fi
+
+[ $# -ge 1 ] && [ -n "$1" ] || fail "usage: wallpaper-set <file> | --restore"
+[ -f "$1" ] || fail "file not found: $1"
+[ -n "${WAYLAND_DISPLAY:-}" ] || log WARN "WAYLAND_DISPLAY is not set, the wallpaper backend will probably fail"
 
 file="$(realpath "$1")"
-log INFO "requested wallpaper: $file ($(du -h "$file" | cut -f1), $(file --mime-type -b "$file"))"
+mime="$(file --mime-type -b "$file")"
+log INFO "requested wallpaper: $file ($(du -h "$file" | cut -f1), $mime)"
 
-if [ -n "${WAYLAND_DISPLAY:-}" ]; then
-    log INFO "WAYLAND_DISPLAY=$WAYLAND_DISPLAY"
+case "$mime" in
+    image/*) kind=image ;;
+    video/*) kind=video ;;
+    *) fail "unsupported file type: $mime" ;;
+esac
+
+awww_ready() { awww query >/dev/null 2>&1; }
+
+start_awww() {
+    awww_ready && return 0
+    log INFO "starting awww-daemon"
+    setsid -f awww-daemon >>"$state/awww.log" 2>&1
+    for _ in $(seq 1 50); do awww_ready && return 0; sleep 0.1; done
+    return 1
+}
+
+stop_awww() {
+    if awww_ready; then
+        log INFO "stopping awww-daemon (not needed for video)"
+        awww kill >/dev/null 2>&1 || pkill -x awww-daemon || true
+    fi
+}
+
+stop_mpvpaper() {
+    local old
+    old="$(pgrep -x mpvpaper | tr '\n' ' ' || true)"
+    if [ -n "$old" ]; then
+        log INFO "stopping mpvpaper (pid $old)"
+        pkill -x mpvpaper || true
+    fi
+}
+
+if [ "$kind" = image ]; then
+    command -v awww >/dev/null || fail "missing dependency: awww (sudo pacman -S awww)"
+    start_awww || fail "awww-daemon did not come up, check $state/awww.log"
+    # no fancy transition on login, otherwise fade between wallpapers
+    if [ "$restore" = 1 ] || pgrep -x mpvpaper >/dev/null; then
+        trans=(--transition-type none)
+    else
+        trans=(--transition-type any --transition-fps 60 --transition-duration 1.5)
+    fi
+    awww img --resize crop "${trans[@]}" "$file" >>"$state/awww.log" 2>&1 \
+        || fail "awww img failed, check $state/awww.log"
+    log INFO "awww is showing the image"
+    # stop the video only after the image is up, so there's no blank frame
+    stop_mpvpaper
 else
-    log WARN "WAYLAND_DISPLAY is not set, mpvpaper will probably fail (run this from inside your Hyprland session)"
-fi
-
-# stop the old wallpaper
-old="$(pgrep -x mpvpaper | tr '\n' ' ' || true)"
-if [ -n "$old" ]; then
-    log INFO "stopping running mpvpaper (pid $old)"
-    pkill -x mpvpaper || true
+    command -v mpvpaper >/dev/null || fail "missing dependency: mpvpaper"
+    stop_mpvpaper
     sleep 0.3
-else
-    log INFO "no mpvpaper was running"
-fi
-
-# start the new one (its own output goes to mpvpaper.log)
-log INFO "starting mpvpaper on all outputs (mpv output: $state/mpvpaper.log)"
-setsid -f mpvpaper -o "no-audio loop hwdec=auto image-display-duration=inf" '*' "$file" >>"$state/mpvpaper.log" 2>&1
-
-sleep 1
-new="$(pgrep -x mpvpaper | tr '\n' ' ' || true)"
-if [ -n "$new" ]; then
+    log INFO "starting mpvpaper on all outputs (mpv output: $state/mpvpaper.log)"
+    setsid -f mpvpaper -o "loop panscan=1.0 hwdec=auto" '*' "$file" >>"$state/mpvpaper.log" 2>&1
+    sleep 1
+    new="$(pgrep -x mpvpaper | tr '\n' ' ' || true)"
+    [ -n "$new" ] || fail "mpvpaper is NOT running after start, check $state/mpvpaper.log"
     log INFO "mpvpaper is running (pid $new)"
-else
-    log ERROR "mpvpaper is NOT running after start, check $state/mpvpaper.log"
+    stop_awww
 fi
 
-# written last: this triggers wallpaper-watch
-printf '%s\n' "$file" > "$cache/current"
-log INFO "saved to $cache/current -> the watcher service will now rebuild the theme"
+# written last: this triggers wallpaper-watch (skip on restore, colors are already right)
+if [ "$restore" = 0 ]; then
+    printf '%s\n' "$file" > "$cache/current"
+    log INFO "saved to $cache/current -> the watcher service will now rebuild the theme"
+fi
