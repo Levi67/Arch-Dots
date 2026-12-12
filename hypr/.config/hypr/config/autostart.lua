@@ -9,7 +9,7 @@ local autostart_apps = {
     "~/.config/scripts/wallpaper/wallpaper-set --restore",  -- awww for images, mpvpaper for videos
     "systemctl --user start hyprpolkitagent",
     "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
-    "env WEBKIT_DISABLE_DMABUF_RENDERER=1 rquickshare",
+    "env GDK_BACKEND=x11 WEBKIT_DISABLE_DMABUF_RENDERER=1 rquickshare",
     "sh -c 'sleep 3 && ~/.config/winter/winterctl apply'"  -- load snow caps plugin if winter mode is on
 }
 
