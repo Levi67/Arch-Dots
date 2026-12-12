@@ -27,13 +27,12 @@ PACMAN_PKGS=(
     xdg-desktop-portal
     xdg-desktop-portal-hyprland
     xdg-desktop-portal-gtk
-    swww
+    awww
     easyeffects
     steam
     flatpak
     kitty
     ly
-    spotify
     curl
     tar
     jq
@@ -71,7 +70,7 @@ AUR_PKGS=(
     vscodium-bin
     vesktop-bin
     zen-browser-bin
-    spicetify-cli
+    spotifast-bin
     # case RGB: Python client for rgbctl; OpenLinkHub drives the Corsair hub (fans + its LEDs)
     python-openrgb
     openlinkhub-bin
@@ -103,18 +102,6 @@ echo "=== Case RGB ==="
 sudo systemctl restart systemd-udevd
 sudo udevadm trigger --action=add --subsystem-match=hidraw
 sudo "$(dirname "$(readlink -f "$0")")/rgb/.config/rgb/system/install-system"
-
-# 7. Setup Spicetify Permissions & Initial Inject
-echo "=== Setting Up Spicetify ==="
-# Grant write permissions to Spotify client directory for Spicetify
-sudo chmod a+wr /opt/spotify
-sudo chmod a+wr /opt/spotify/Apps -R
-
-# Run initial Spicetify configuration
-if command -v spicetify &> /dev/null; then
-    spicetify config current_theme marketplace || true
-    spicetify apply || true
-fi
 
 echo "=== Installation Complete! ==="
 echo "You can now reboot your system or start 'ly' with: sudo systemctl start ly"
