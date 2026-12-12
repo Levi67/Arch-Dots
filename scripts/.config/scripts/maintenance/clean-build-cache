@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Trims ~/.cache/yay. yay keeps every AUR package's clone plus every downloaded source and
+# built package of every version forever; paccache doesn't touch it. This removes:
+#   1. folders of packages that are no longer installed
+#   2. folders not touched for $days days
+#   3. inside the rest: downloads / built packages / build dirs (anything git doesn't track)
+#      older than $keep_days days, so old versions go but the current one stays
+# The next update of a package just re-downloads what it needs.
+set -uo pipefail
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/yay"
+days="${1:-30}"
+keep_days="${2:-7}"
+[ -d "$cache" ] || exit 0
+before=$(du -sm "$cache" | cut -f1)
+
+installed="$(pacman -Qq)"
+is_installed() { grep -qxF -- "$1" <<<"$installed"; }
+
+for d in "$cache"/*/; do
+    d="${d%/}"
+    name="$(basename "$d")"
+
+    # 1. not installed: none of the folder's package names (split packages too) is installed
+    names="$name"
+    [ -f "$d/.SRCINFO" ] && names="$names $(awk -F' = ' '/^pkgname = /{print $2}' "$d/.SRCINFO")"
+    keep=0
+    for n in $names; do is_installed "$n" && { keep=1; break; }; done
+    if [ "$keep" = 0 ]; then
+        echo "not installed: $name"
+        rm -rf "$d"
+        continue
+    fi
+
+    # 2. untouched for a long time
+    if [ -n "$(find "$d" -maxdepth 0 -mtime +"$days")" ]; then
+        echo "unused for $days+ days: $name"
+        rm -rf "$d"
+        continue
+    fi
+
+    # 3. old untracked files (downloads, *.pkg.tar.zst, src/, pkg/)
+    [ -d "$d/.git" ] || continue
+    git -C "$d" ls-files -o --directory -z 2>/dev/null |
+        while IFS= read -r -d '' f; do
+            f="${f%/}"
+            [ -n "$(find "$d/$f" -maxdepth 0 -mtime +"$keep_days" 2>/dev/null)" ] && rm -rf "${d:?}/$f"
+        done
+done
+
+after=$(du -sm "$cache" | cut -f1)
+echo "yay cache: ${before} MB -> ${after} MB"

@@ -1,0 +1,6 @@
+[Unit]
+Description=Delete old AUR build folders from the yay cache
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/scripts/maintenance/clean-build-cache
