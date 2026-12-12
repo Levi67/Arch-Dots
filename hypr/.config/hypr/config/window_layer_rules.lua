@@ -48,3 +48,45 @@ for _, app in ipairs(blur_apps) do
     end
     hl.window_rule(rule)
 end
+
+-- Enpass Assistant (opened by the browser extension) closes when it loses focus.
+-- While it's open, hovering the browser must not steal focus from it; hovering
+-- any other window still focuses that window as usual (follow_mouse).
+hl.window_rule({
+    match = { class = "^(?i)enpass$", title = "^Enpass Assistant$" },
+    float = true,
+    center = true,
+})
+
+local enpass_browser_rule = hl.window_rule({
+    match = { class = "^(zen)$" },
+    no_follow_mouse = true,
+    enabled = false,
+})
+
+local enpass_assistants = {}
+
+local function is_enpass_assistant(w)
+    return w and w.class and w.class:lower() == "enpass" and w.title == "Enpass Assistant"
+end
+
+local function update_enpass_rule()
+    enpass_browser_rule:set_enabled(next(enpass_assistants) ~= nil)
+    hl.exec_scheduled_prop_refresh_immediately()
+end
+
+hl.on("window.open", function(w)
+    if is_enpass_assistant(w) then
+        enpass_assistants[w.address] = true
+        update_enpass_rule()
+    end
+end)
+
+local function on_enpass_gone(w)
+    if w and enpass_assistants[w.address] then
+        enpass_assistants[w.address] = nil
+        update_enpass_rule()
+    end
+end
+hl.on("window.close", on_enpass_gone)
+hl.on("window.destroy", on_enpass_gone)
