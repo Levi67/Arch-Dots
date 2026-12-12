@@ -110,7 +110,6 @@ Scope {
                             visible: approval.pending
                             ApprovalPrompt {
                                 id: approval
-                                announce: barWindow.modelData === Quickshell.screens[0]
                             }
                         }
                         // Voice assistant status: no padding so the pill is a circle (1:1)

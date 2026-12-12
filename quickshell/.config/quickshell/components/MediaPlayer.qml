@@ -13,8 +13,6 @@ Item {
     // ---- settings ----
     property int barCount: 24
     // visual slots across the whole song
-    property int cavaBands: 48
-    // cava's internal frequency resolution
     property int barWidth: 3
     property int barSpacing: 3
     property int maxBarHeight: 18
@@ -22,16 +20,8 @@ Item {
     property int iconSize: 12
     property real seekStep: 10 // seconds per scroll tick (mouse wheel notch)
     property real pendingSeek: 0 // accumulated seconds, applied after scrolling stops
-    // ---- find Spotify ----
-    readonly property var player: {
-        const list = Mpris.players.values;
-        for (let i = 0; i < list.length; i++) {
-            const p = list[i];
-            if ((p.identity ?? "").toLowerCase().includes("spotify") || (p.dbusName ?? "").toLowerCase().includes("spotify"))
-                return p;
-        }
-        return null;
-    }
+    // ---- the music player (spotifast / Spotify), picked in BarData ----
+    readonly property var player: BarData.musicPlayer
     readonly property bool playing: player !== null && player.isPlaying
     // ---- progress ----
     // position shown in the UI: real position + not-yet-applied scroll
@@ -47,8 +37,8 @@ Item {
     readonly property int playedBars: (player && displayPosition >= 1) ? Math.min(barCount, Math.max(1, Math.ceil(progress * barCount))) : 0
     readonly property int barStep: barWidth + barSpacing
     readonly property int barsTotalWidth: barCount * barStep - barSpacing
-    // ---- cava ----
-    property var levels: []
+    // ---- cava (runs once in BarData, shared by all bars) ----
+    readonly property var levels: BarData.cavaLevels
 
     // Squeeze the full spectrum into `played` bars: bar i covers a slice of bands
     function levelFor(i, played) {
@@ -122,18 +112,6 @@ Item {
         }
     }
 
-    Process {
-        id: cava
-
-        running: root.playing
-        command: ["sh", "-c", "cat > /tmp/qs_cava.conf <<'EOF'\n" + "[general]\nbars = " + root.cavaBands + "\nframerate = 30\n" + "[output]\nmethod = raw\nraw_target = /dev/stdout\n" + "data_format = ascii\nascii_max_range = 100\n" + "bar_delimiter = 59\nframe_delimiter = 10\n" + "EOF\nexec cava -p /tmp/qs_cava.conf"]
-
-        stdout: SplitParser {
-            onRead: data => {
-                return root.levels = data.split(";").map(Number);
-            }
-        }
-    }
 
     // ---- layout ----
     Row {

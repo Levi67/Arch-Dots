@@ -25,9 +25,9 @@ Item {
     property color errorColor: "#E06C75"
 
     // ---- state (written by wake-listener.py as "<state> <pid> <speak-until>") ----
-    property string state: "off"
-    property int pid: 0
-    property real speakUntil: 0 // speaking: when it ends; processing: when it started
+    readonly property string state: BarData.voiceState // file watched once in BarData
+    readonly property int pid: BarData.voicePid
+    readonly property real speakUntil: BarData.voiceSpeakUntil // speaking: when it ends; processing: when it started
     property real remaining: 0
     property real elapsed: 0
     readonly property bool running: state !== "off"
@@ -44,30 +44,6 @@ Item {
         NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
     }
 
-    // One long-running loop; prints only on change. A stale file from a crashed listener reads
-    // as "off" because its pid is gone from /proc.
-    Process {
-        running: true
-        command: ["sh", "-c", `
-            f="${root.stateFile}"; prev=""
-            while :; do
-                line="off 0 0"
-                if read -r st pid until < "$f" 2>/dev/null && [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
-                    line="$st $pid $until"
-                fi
-                [ "$line" != "$prev" ] && echo "$line" && prev=$line
-                sleep 0.25
-            done`]
-
-        stdout: SplitParser {
-            onRead: data => {
-                const p = data.trim().split(" ");
-                root.pid = Number(p[1]) || 0;
-                root.speakUntil = Number(p[2]) || 0;
-                root.state = p[0] || "off"; // last, so handlers see a consistent pid/speakUntil
-            }
-        }
-    }
 
     Timer {
         interval: 100

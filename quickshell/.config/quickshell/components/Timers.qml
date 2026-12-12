@@ -6,15 +6,13 @@
 import QtQuick
 import QtQuick.Shapes
 import Quickshell
-import Quickshell.Io
 import "../theme"
 
 Row {
     id: root
 
     // ---- settings ----
-    property string timerFile: "/tmp/voice-assistant/timers.json"
-    property string sayCommand: "/home/claude-agent/bin/voice-say"
+    property string sayCommand: BarData.sayCommand
     property string alarmSound: "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"
     property bool announce: true // only one bar should ring on multi-monitor setups
     property string iconFont: "JetBrainsMono Nerd Font"
@@ -23,32 +21,12 @@ Row {
     property color doneColor: "#E06C75"
 
     // ---- state ----
-    property var timers: []
+    readonly property var timers: BarData.timers // file watched once in BarData
     property real now: Date.now() / 1000
     property var rung: ({}) // ids we've already announced
 
     spacing: Theme.bubbleSpacing
 
-    Process {
-        running: true
-        command: ["sh", "-c", `
-            f="${root.timerFile}"; prev="-"
-            while :; do
-                cur=$(tr -d '\\n' < "$f" 2>/dev/null)
-                [ -z "$cur" ] && cur="[]"
-                [ "$cur" != "$prev" ] && echo "$cur" && prev=$cur
-                sleep 0.5
-            done`]
-
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    const list = JSON.parse(data);
-                    root.timers = Array.isArray(list) ? list : [];
-                } catch (e) {}
-            }
-        }
-    }
 
     Timer {
         interval: 200
@@ -72,12 +50,8 @@ Row {
         }
     }
 
-    // Rewrite the file without this id (atomic replace, same as voice-tools.py does).
     function remove(id) {
-        const rest = root.timers.filter(t => t.id !== id);
-        root.timers = rest;
-        Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$1" > "$2.$$.tmp" && mv -f "$2.$$.tmp" "$2"',
-            "sh", JSON.stringify(rest), root.timerFile]);
+        BarData.removeTimer(id);
     }
 
     function fmt(secs) {
