@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Turns GameMode on automatically while a game window is open, so no game needs
+# "gamemoderun %command%" in its launch options.
+#
+# GameMode then applies /etc/gamemode.ini (performance governor, NVIDIA PowerMizer max)
+# and ~/.config/gamemode.ini (power profile performance <-> balanced).
+# It ends on its own once the game process exits (gamemoded checks every few seconds).
+#
+# A window counts as a game when its process:
+#   - was started by Steam (SteamAppId / SteamGameId set, also Proton games), or
+#   - was started by the Epic launcher (-epicapp= / -EpicPortal on its command line), or
+#   - has a window class matching EXTRA_CLASSES below (games from anywhere else).
+#
+# Event driven: listens to Hyprland's event socket, no polling.
+set -uo pipefail
+
+EXTRA_CLASSES='^(?i)(fortnite.*|.*\.exe|gamescope)$'
+
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
+
+declare -A registered=()   # pid -> 1, so we never toggle the same game twice
+
+is_game() {
+    local pid="$1" class="$2"
+    [ -r "/proc/$pid/environ" ] || return 1
+    tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -qE '^(SteamAppId|SteamGameId)=[1-9]' && return 0
+    tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -qiE -- '-epicapp=|-EpicPortal' && return 0
+    printf '%s' "$class" | grep -qP "$EXTRA_CLASSES"
+}
+
+check_window() {
+    local pid="$1" class="$2"
+    [ -n "$pid" ] && [ "$pid" -gt 0 ] 2>/dev/null || return
+    # forget pids that are gone (pids get reused)
+    for p in "${!registered[@]}"; do [ -d "/proc/$p" ] || unset "registered[$p]"; done
+    [ -n "${registered[$pid]:-}" ] && return
+    if is_game "$pid" "$class"; then
+        registered[$pid]=1
+        log "game window: $class (pid $pid) -> requesting GameMode"
+        gamemoded -r"$pid" >/dev/null 2>&1 || log "gamemoded -r$pid failed"
+    fi
+}
+
+check_all_windows() {
+    hyprctl clients -j 2>/dev/null | jq -r '.[] | "\(.pid) \(.class)"' |
+        while read -r pid class; do printf '%s %s\n' "$pid" "$class"; done
+}
+
+while :; do
+    sock="$(ls -t "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/.socket2.sock 2>/dev/null | head -n1)"
+    if [ -z "$sock" ]; then
+        sleep 5
+        continue
+    fi
+    export HYPRLAND_INSTANCE_SIGNATURE="$(basename "$(dirname "$sock")")"
+    log "listening on $sock"
+
+    # games that were already open when we started
+    while read -r pid class; do check_window "$pid" "$class"; done < <(check_all_windows)
+
+    while IFS= read -r ev; do
+        case "$ev" in
+            openwindow\>\>*)
+                rest="${ev#openwindow>>}"
+                addr="0x${rest%%,*}"
+                rest="${rest#*,}"; rest="${rest#*,}"
+                class="${rest%%,*}"
+                pid="$(hyprctl clients -j 2>/dev/null | jq -r --arg a "$addr" '.[] | select(.address == $a) | .pid')"
+                check_window "$pid" "$class"
+                ;;
+        esac
+    done < <(socat -u "UNIX-CONNECT:$sock" - 2>/dev/null)
+
+    log "event socket closed (Hyprland restarted?), reconnecting"
+    sleep 2
+done

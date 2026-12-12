@@ -1,0 +1,11 @@
+[Unit]
+Description=Turn GameMode on automatically while a game window is open
+
+[Service]
+Environment=PATH=/usr/local/bin:/usr/bin
+ExecStart=%h/.config/scripts/game-mode/game-watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
