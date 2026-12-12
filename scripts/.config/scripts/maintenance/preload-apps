@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Reads the daily apps' files into the page cache while the ly login screen waits,
+# so their first start after boot doesn't have to hit the SSD. Runs at the lowest
+# I/O and CPU priority, so it never slows anything else down. The memory is
+# ordinary cache: the kernel hands it back the moment something needs it.
+# Started at boot by preload-apps.service (system unit, runs as levi).
+set -uo pipefail
+
+steam="/home/levi/.local/share/Steam"
+paths=(
+    /opt/zen-browser-bin            # Zen
+    /usr/lib/vesktop                # Vesktop (bundles its own Electron)
+    /usr/bin/spotifast              # spotifast
+    "$steam/ubuntu12_32"            # Steam client
+    "$steam/ubuntu12_64"
+    "$steam/clientui"
+)
+
+start=$(date +%s.%N)
+existing=()
+for p in "${paths[@]}"; do [ -e "$p" ] && existing+=("$p"); done
+find "${existing[@]}" -type f -print0 2>/dev/null | xargs -0 -r cat > /dev/null 2>&1
+mb=$(du -scmL "${existing[@]}" 2>/dev/null | tail -1 | cut -f1)
+printf 'preloaded %s MB in %.1fs\n' "$mb" "$(echo "$(date +%s.%N) - $start" | bc)"

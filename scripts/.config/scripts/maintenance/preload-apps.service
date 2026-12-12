@@ -1,0 +1,13 @@
+[Unit]
+Description=Preload daily apps into RAM while the login screen waits
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=levi
+ExecStart=/home/levi/.config/scripts/maintenance/preload-apps
+Nice=19
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

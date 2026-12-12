@@ -13,6 +13,16 @@ local autostart_apps = {
     "sh -c 'sleep 3 && ~/.config/winter/winterctl apply'"  -- load snow caps plugin if winter mode is on
 }
 
+-- Daily apps, each sent to its desktop. The rules only apply to this launch,
+-- so windows opened later go wherever you open them.
+-- (their files are preloaded into RAM while ly waits: scripts/maintenance/preload-apps)
+local daily_apps = {
+    { cmd = "spotifast",   rules = { workspace = "1 silent" } },
+    { cmd = "vesktop",     rules = { workspace = "1 silent" } },
+    { cmd = "zen-browser", rules = { workspace = "3 silent" } },
+    { cmd = "steam",       rules = { workspace = "special:magic silent" } },  -- SUPER + S
+}
+
 -- Run once the compositor is up (WAYLAND_DISPLAY exists). Running exec_cmd
 -- at top level fires during the very first config parse, before the Wayland
 -- socket exists, so qs etc. die. "hyprland.start" fires once per session and
@@ -20,5 +30,8 @@ local autostart_apps = {
 hl.on("hyprland.start", function()
     for _, cmd in ipairs(autostart_apps) do
         hl.exec_cmd(cmd)
+    end
+    for _, app in ipairs(daily_apps) do
+        hl.exec_cmd(app.cmd, app.rules)
     end
 end)
