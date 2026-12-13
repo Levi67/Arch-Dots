@@ -1,0 +1,5 @@
+# Keep Linux off the motherboard's onboard sound chip (ASUS "USB Audio", ALC4080).
+# Its driver waits ~6 s on a clock query at every boot, delaying the login screen.
+# Sound goes through the Arctis headset. To use the PC's jacks again:
+#   sudo rm /etc/udev/rules.d/50-disable-onboard-audio.rules  (then reboot)
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="0b05", ATTR{idProduct}=="1a52", ATTR{authorized}="0"
