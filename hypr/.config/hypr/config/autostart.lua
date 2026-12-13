@@ -20,8 +20,31 @@ local daily_apps = {
     { cmd = "spotifast",   rules = { workspace = "1 silent" } },
     { cmd = "vesktop",     rules = { workspace = "1 silent" } },
     { cmd = "zen-browser", rules = { workspace = "3 silent" } },
-    { cmd = "steam",       rules = { workspace = "special:magic silent" } },  -- SUPER + S
+    { cmd = "steam",       rules = { workspace = "special:magic silent" } },  -- SUPER + S (see below)
 }
+
+-- Steam's real window comes from a child process, so the exec rule above only
+-- catches its bootstrap window. This rule catches every Steam window, but only
+-- during the first minutes of the session; opening Steam later lands where you are.
+-- Uses Hyprland's own process age, so config reloads (winterctl) don't reset it.
+local STEAM_STARTUP_SECS = 300
+local function session_age()
+    local stat_f, up_f = io.open("/proc/self/stat"), io.open("/proc/uptime")
+    if not stat_f or not up_f then return math.huge end
+    local stat, up = stat_f:read("*a"), up_f:read("*a")
+    stat_f:close(); up_f:close()
+    local start = tonumber(stat:match("%) %S+" .. string.rep(" %S+", 18) .. " (%d+)"))  -- field 22, in 1/100 s
+    local uptime = tonumber(up:match("^(%S+)"))
+    if not start or not uptime then return math.huge end
+    return uptime - start / 100
+end
+
+local age = session_age()
+if age < STEAM_STARTUP_SECS then
+    local steam_rule = hl.window_rule({ match = { class = "^steam$" }, workspace = "special:magic silent" })
+    hl.timer(function() steam_rule:set_enabled(false) end,
+        { timeout = math.ceil((STEAM_STARTUP_SECS - age) * 1000), type = "oneshot" })
+end
 
 -- Run once the compositor is up (WAYLAND_DISPLAY exists). Running exec_cmd
 -- at top level fires during the very first config parse, before the Wayland
