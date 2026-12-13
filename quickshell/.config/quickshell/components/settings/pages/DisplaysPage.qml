@@ -56,7 +56,9 @@ SPage {
                         x: m.x,
                         y: m.y,
                         scale: +m.scale.toFixed(2),
-                        vrr: m.vrr ? 1 : 0
+                        // hyprctl only says whether VRR is active right now, which is
+                        // false on the desktop in fullscreen-only mode: use the saved value
+                        vrr: Config.displays.get("monitors." + m.name + ".vrr", m.vrr ? 2 : 0)
                     };
                 }).sort((a, b) => a.x - b.x);
                 page.live = mons;
@@ -377,10 +379,11 @@ SPage {
         }
         SRow {
             label: "Variable refresh rate (VRR)"
+            hint: "Fullscreen games and videos only. Always-on VRR makes IPS panels flicker on the desktop"
             SSwitch {
                 checked: (page.sel?.vrr ?? 0) > 0
                 onToggled: v => page.update(page.selected, {
-                        vrr: v ? 1 : 0
+                        vrr: v ? 2 : 0
                     })
             }
         }
