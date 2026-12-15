@@ -7,16 +7,16 @@ QtObject {
     readonly property bool winter: Winter.themeOverride && Winter.barOn
 
     // Colors (from the wallpaper)
-    readonly property color background: "#0E131A"
-    readonly property color barBackground: winter ? Winter.barTint : "#bb0E131A"   // semi-transparent
+    readonly property color background: "#0B1513"
+    readonly property color barBackground: winter ? Winter.barTint : "#bb0B1513"   // semi-transparent
 
     // accent: wallust's color4, but never darker than this lightness (0 = black, 1 = white)
     readonly property real minAccentLightness: 0.65
-    readonly property color accentRaw: "#5C8187"
+    readonly property color accentRaw: "#986667"
     readonly property color accent: winter ? Winter.barAccent : Qt.hsla(Math.max(0, accentRaw.hslHue), accentRaw.hslSaturation, Math.max(accentRaw.hslLightness, minAccentLightness), 1.0)
-    readonly property color text: winter ? Winter.barText : "#80C4BB"
-    readonly property color inactiveWorkspace: winter ? Winter.barInactive : "#337971"
-    readonly property color activeWorkspace: winter ? Winter.barText : "#80C4BB"
+    readonly property color text: winter ? Winter.barText : "#A19EA9"
+    readonly property color inactiveWorkspace: winter ? Winter.barInactive : "#5C5A63"
+    readonly property color activeWorkspace: winter ? Winter.barText : "#A19EA9"
 
     // Spacing & Sizing
     readonly property int bubbleHeight: 30
