@@ -23,11 +23,17 @@ local daily_apps = {
     { cmd = "steam",       rules = { workspace = "special:magic silent" } },  -- SUPER + S (see below)
 }
 
--- Steam's real window comes from a child process, so the exec rule above only
--- catches its bootstrap window. This rule catches every Steam window, but only
--- during the first minutes of the session; opening Steam later lands where you are.
+-- Some apps open a throwaway window first, and the exec rule above only catches
+-- that one: Steam's real window comes from a child process, and Vesktop shows a
+-- splash screen before the real Discord window. These rules catch every window of
+-- those apps, but only during the first minutes of the session; opening them
+-- later lands where you are.
 -- Uses Hyprland's own process age, so config reloads (winterctl) don't reset it.
-local STEAM_STARTUP_SECS = 300
+local STARTUP_SECS = 300
+local startup_rules = {
+    { class = "^steam$",   workspace = "special:magic silent" },
+    { class = "^vesktop$", workspace = "1 silent" },
+}
 local function session_age()
     local stat_f, up_f = io.open("/proc/self/stat"), io.open("/proc/uptime")
     if not stat_f or not up_f then return math.huge end
@@ -40,10 +46,14 @@ local function session_age()
 end
 
 local age = session_age()
-if age < STEAM_STARTUP_SECS then
-    local steam_rule = hl.window_rule({ match = { class = "^steam$" }, workspace = "special:magic silent" })
-    hl.timer(function() steam_rule:set_enabled(false) end,
-        { timeout = math.ceil((STEAM_STARTUP_SECS - age) * 1000), type = "oneshot" })
+if age < STARTUP_SECS then
+    local rules = {}
+    for _, r in ipairs(startup_rules) do
+        table.insert(rules, hl.window_rule({ match = { class = r.class }, workspace = r.workspace }))
+    end
+    hl.timer(function()
+        for _, rule in ipairs(rules) do rule:set_enabled(false) end
+    end, { timeout = math.ceil((STARTUP_SECS - age) * 1000), type = "oneshot" })
 end
 
 -- Run once the compositor is up (WAYLAND_DISPLAY exists). Running exec_cmd
