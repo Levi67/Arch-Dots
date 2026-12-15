@@ -30,7 +30,10 @@ opt.confirm = true -- ask instead of failing on :q with unsaved changes
 -- scrolling & wrapping
 opt.scrolloff = 8
 opt.sidescrolloff = 8
-opt.wrap = false
+opt.wrap = true -- soft-wrap long lines to the window width
+opt.linebreak = true -- break at word boundaries, not mid-word
+opt.breakindent = true -- wrapped lines keep the indent
+opt.showbreak = "↪ "
 
 -- search
 opt.ignorecase = true
