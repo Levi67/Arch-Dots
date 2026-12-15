@@ -45,3 +45,10 @@ au("FileType", {
     vim.keymap.set("n", "q", "<cmd>close<cr>", { buffer = ev.buf, silent = true })
   end,
 })
+
+-- soft-wrap prose (.md, .txt) at word boundaries; code stays unwrapped
+au("FileType", {
+  group = group,
+  pattern = { "markdown", "text" },
+  callback = function() vim.opt_local.wrap = true end,
+})
