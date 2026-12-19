@@ -71,7 +71,15 @@ return {
           local map = function(keys, fn, desc, mode)
             vim.keymap.set(mode or "n", keys, fn, { buffer = ev.buf, desc = desc, nowait = true })
           end
-          map("gd", function() Snacks.picker.lsp_definitions() end, "Goto definition")
+          -- fall back to Vim's builtin gd when no attached server can do definitions
+          -- (e.g. only ruff/eslint/tailwindcss attached)
+          map("gd", function()
+            if #vim.lsp.get_clients({ bufnr = 0, method = "textDocument/definition" }) > 0 then
+              Snacks.picker.lsp_definitions()
+            else
+              vim.cmd("normal! gd")
+            end
+          end, "Goto definition")
           map("gr", function() Snacks.picker.lsp_references() end, "References")
           map("gI", function() Snacks.picker.lsp_implementations() end, "Goto implementation")
           map("gy", function() Snacks.picker.lsp_type_definitions() end, "Goto type definition")
