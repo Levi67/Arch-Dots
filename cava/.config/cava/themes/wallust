@@ -1,10 +1,10 @@
 [color]
 gradient = 1
-gradient_color_1 = '#986667'
-gradient_color_2 = '#3C2D2C'
-gradient_color_3 = '#36343D'
-gradient_color_4 = '#341C21'
-gradient_color_5 = '#303433'
-gradient_color_6 = '#192237'
-gradient_color_7 = '#192237'
-gradient_color_8 = '#3C2D2C'
+gradient_color_1 = '#363636'
+gradient_color_2 = '#A4A4A4'
+gradient_color_3 = '#BABABA'
+gradient_color_4 = '#262626'
+gradient_color_5 = '#3F3F3F'
+gradient_color_6 = '#8E8E8E'
+gradient_color_7 = '#8E8E8E'
+gradient_color_8 = '#A4A4A4'
