@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# claude-statusline - Claude Code status line that mirrors the starship prompt.
+#
+# Shows: directory (starship-style truncation), git branch + status, model, context used.
+# Colors are read from ~/.cache/term-theme/starship.toml ([palettes.term]) on every
+# render, so they follow term-theme (wallust / winter mode) live.
+#
+# Wired up in ~/.claude/settings.json -> statusLine.command.
+set -uo pipefail
+
+input=$(cat)
+
+# --- palette (live) -----------------------------------------------------------
+accent="#7c839e" branch="#a6adc8" status="#e5c07b" muted="#6c7086"
+pal="${XDG_CACHE_HOME:-$HOME/.cache}/term-theme/starship.toml"
+if [[ -r $pal ]]; then
+    while IFS= read -r line; do
+        if [[ $line =~ ^(accent|branch|status|muted)[[:space:]]*=[[:space:]]*\"(#[0-9A-Fa-f]{6})\" ]]; then
+            printf -v "${BASH_REMATCH[1]}" '%s' "${BASH_REMATCH[2]}"
+        fi
+    done < <(sed -n '/^\[palettes\.term\]/,/^\[/p' "$pal")
+fi
+
+fg() { # "#rrggbb" -> truecolor escape
+    local h=${1#\#}
+    printf '\033[38;2;%d;%d;%dm' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"
+}
+B=$'\033[1m' R=$'\033[0m'
+YELLOW=$'\033[33m' RED=$'\033[31m'
+
+# --- input --------------------------------------------------------------------
+IFS=$'\x1f' read -r dir model pct ctx_size ctx_used < <(jq -r '[
+    (.workspace.current_dir // .cwd // ""),
+    (.model.display_name // .model.id // "?"),
+    (.context_window.used_percentage // ""),
+    (.context_window.context_window_size // ""),
+    ((.context_window.current_usage // {}) | ((.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0)))
+] | map(tostring) | join("\u001f")' <<<"$input")
+[[ -n $dir ]] || dir=$PWD
+
+if [[ -z $pct && -n $ctx_size && $ctx_size != 0 ]]; then
+    pct=$(( ctx_used * 100 / ctx_size ))
+fi
+pct=${pct%%.*}
+
+# --- directory (truncation_length = 3, truncate_to_repo) ------------------------
+top=$(git -C "$dir" --no-optional-locks rev-parse --show-toplevel 2>/dev/null)
+if [[ -n $top ]]; then
+    rel=${dir#"$top"}
+    shown="${top##*/}$rel"
+else
+    case $dir in
+        "$HOME") shown="~" ;;
+        "$HOME"/*) shown="~/${dir#"$HOME"/}" ;;
+        *) shown=$dir ;;
+    esac
+fi
+IFS=/ read -ra parts <<<"$shown"
+if (( ${#parts[@]} > 3 )); then
+    shown=$(IFS=/; echo "${parts[*]: -3}")
+fi
+[[ -w $dir ]] || shown+=" 󰌾"
+
+out="${B}$(fg "$accent")${shown}${R} "
+
+# --- git ----------------------------------------------------------------------
+if [[ -n $top ]]; then
+    st=$(git -C "$dir" --no-optional-locks status --porcelain=v2 --branch --show-stash 2>/dev/null)
+    br=$(sed -n 's/^# branch\.head //p' <<<"$st")
+    [[ $br == "(detached)" ]] && br=$(sed -n 's/^# branch\.oid \(.\{7\}\).*/\1/p' <<<"$st")
+    out+="$(fg "$branch") ${br}${R} "
+
+    ab=$(sed -n 's/^# branch\.ab //p' <<<"$st")
+    ahead=0 behind=0
+    [[ $ab =~ \+([0-9]+)\ -([0-9]+) ]] && ahead=${BASH_REMATCH[1]} behind=${BASH_REMATCH[2]}
+    stash=$(sed -n 's/^# stash //p' <<<"$st")
+    conflicted=0 deleted=0 renamed=0 modified=0 staged=0 untracked=0
+    while IFS= read -r l; do
+        case $l in
+            u\ *) ((conflicted++)) ;;
+            \?\ *) ((untracked++)) ;;
+            [12]\ *)
+                xy=${l:2:2}; x=${xy:0:1}; y=${xy:1:1}
+                [[ $l == 2\ * ]] && ((renamed++))
+                [[ $x == D || $y == D ]] && ((deleted++))
+                [[ $y == M ]] && ((modified++))
+                [[ $x != . && $x != D && $l != 2\ * ]] && ((staged++))
+                ;;
+        esac
+    done <<<"$st"
+    s=""
+    ((conflicted)) && s+="="
+    [[ -n $stash && $stash != 0 ]] && s+='$'
+    ((deleted)) && s+="✘"
+    ((renamed)) && s+="»"
+    ((modified)) && s+="!"
+    ((staged)) && s+="+"
+    ((untracked)) && s+="?"
+    if ((ahead && behind)); then s+="⇕"
+    elif ((ahead)); then s+="⇡"
+    elif ((behind)); then s+="⇣"
+    fi
+    [[ -n $s ]] && out+="$(fg "$status")${s}${R} "
+fi
+
+# --- model + context ------------------------------------------------------------
+out+="$(fg "$muted")${model}${R}"
+if [[ -n $pct ]]; then
+    c=$(fg "$muted")
+    (( pct >= 70 )) && c=$YELLOW
+    (( pct >= 90 )) && c=$RED
+    out+=" ${c}󰍛 ${pct}%${R}"
+fi
+
+printf '%s\n' "$out"
