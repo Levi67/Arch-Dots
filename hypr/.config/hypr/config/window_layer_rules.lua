@@ -24,6 +24,7 @@ hl.layer_rule({ match = { namespace = "notifications" }, blur = true, ignore_alp
 -- slurp (hyprshot region picker): no slide/fade-out, or grim captures the overlay
 -- mid-animation and screenshots get dark bars / fragments
 hl.layer_rule({ match = { namespace = "selection" }, animation = "none" })
+hl.layer_rule({ match = { namespace = "hyprpicker" }, animation = "none" })  -- hyprshot -z freeze overlay
 
 -- Apps that get blur, with the window opacity for each (nil = leave opacity alone)
 local blur_apps = {
