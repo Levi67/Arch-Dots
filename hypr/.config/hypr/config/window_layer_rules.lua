@@ -21,6 +21,9 @@ hl.layer_rule({ match = { namespace = "quickshell-settings" }, blur = true, igno
 -- wallpaper picker: only its card (alpha >= 0.85) is blurred, not the dimmed backdrop (0.6)
 hl.layer_rule({ match = { namespace = "quickshell-wallpaper" }, blur = true, ignore_alpha = 0.7 })
 hl.layer_rule({ match = { namespace = "notifications" }, blur = true, ignore_alpha = 0.3, animation = "slide" })
+-- slurp (hyprshot region picker): no slide/fade-out, or grim captures the overlay
+-- mid-animation and screenshots get dark bars / fragments
+hl.layer_rule({ match = { namespace = "selection" }, animation = "none" })
 
 -- Apps that get blur, with the window opacity for each (nil = leave opacity alone)
 local blur_apps = {
