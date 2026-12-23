@@ -10,6 +10,10 @@ set -uo pipefail
 
 input=$(cat)
 
+# Keep the last input (incl. rate-limit usage) readable for other tools, e.g. the orchestrator.
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
+mkdir -p "$cache_dir" && printf '%s' "$input" > "$cache_dir/last.json.tmp" && mv "$cache_dir/last.json.tmp" "$cache_dir/last.json"
+
 # --- palette (live) -----------------------------------------------------------
 accent="#7c839e" branch="#a6adc8" status="#e5c07b" muted="#6c7086"
 pal="${XDG_CACHE_HOME:-$HOME/.cache}/term-theme/starship.toml"
