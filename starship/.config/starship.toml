@@ -4,6 +4,8 @@
 # Colors come from [palettes.term]; ~/.config/scripts/term-theme regenerates
 # that block from wallust or winter mode into ~/.cache/term-theme/starship.toml.
 add_newline = true
+# $HOME has many entries; the default 30ms scan times out and prints a warning.
+scan_timeout = 200
 palette = "term"
 
 format = """
