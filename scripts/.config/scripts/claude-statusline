@@ -12,23 +12,31 @@ input=$(cat)
 
 # Keep the last input (incl. rate-limit usage) readable for other tools, e.g. the orchestrator.
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
-mkdir -p "$cache_dir" && printf '%s' "$input" > "$cache_dir/last.json.tmp" && mv "$cache_dir/last.json.tmp" "$cache_dir/last.json"
+{ [[ -d $cache_dir ]] || mkdir -p "$cache_dir"; } && printf '%s' "$input" > "$cache_dir/last.json.$$" && mv -f "$cache_dir/last.json.$$" "$cache_dir/last.json"
 
 # --- palette (live) -----------------------------------------------------------
 accent="#7c839e" branch="#a6adc8" status="#e5c07b" muted="#6c7086"
 pal="${XDG_CACHE_HOME:-$HOME/.cache}/term-theme/starship.toml"
 if [[ -r $pal ]]; then
+    # only keys inside the [palettes.term] table (it ends at the next [table])
+    in_term=0
     while IFS= read -r line; do
+        if ((!in_term)); then
+            [[ $line == "[palettes.term]"* ]] && in_term=1
+            continue
+        fi
+        [[ $line == "["* ]] && { in_term=0; continue; }
         if [[ $line =~ ^(accent|branch|status|muted)[[:space:]]*=[[:space:]]*\"(#[0-9A-Fa-f]{6})\" ]]; then
             printf -v "${BASH_REMATCH[1]}" '%s' "${BASH_REMATCH[2]}"
         fi
-    done < <(sed -n '/^\[palettes\.term\]/,/^\[/p' "$pal")
+    done <"$pal"
 fi
 
-fg() { # "#rrggbb" -> truecolor escape
-    local h=${1#\#}
-    printf '\033[38;2;%d;%d;%dm' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"
+fg() { # var "#rrggbb" -> var = truecolor escape (printf -v: no subshell per color)
+    local h=${2#\#}
+    printf -v "$1" '\033[38;2;%d;%d;%dm' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"
 }
+fg C_ACCENT "$accent"; fg C_BRANCH "$branch"; fg C_STATUS "$status"; fg C_MUTED "$muted"
 B=$'\033[1m' R=$'\033[0m'
 YELLOW=$'\033[33m' RED=$'\033[31m'
 
@@ -61,26 +69,23 @@ else
 fi
 IFS=/ read -ra parts <<<"$shown"
 if (( ${#parts[@]} > 3 )); then
-    shown=$(IFS=/; echo "${parts[*]: -3}")
+    printf -v shown '%s/%s/%s' "${parts[@]: -3}"
 fi
 [[ -w $dir ]] || shown+=" 󰌾"
 
-out="${B}$(fg "$accent")${shown}${R} "
+out="${B}${C_ACCENT}${shown}${R} "
 
 # --- git ----------------------------------------------------------------------
 if [[ -n $top ]]; then
     st=$(git -C "$dir" --no-optional-locks status --porcelain=v2 --branch --show-stash 2>/dev/null)
-    br=$(sed -n 's/^# branch\.head //p' <<<"$st")
-    [[ $br == "(detached)" ]] && br=$(sed -n 's/^# branch\.oid \(.\{7\}\).*/\1/p' <<<"$st")
-    out+="$(fg "$branch") ${br}${R} "
-
-    ab=$(sed -n 's/^# branch\.ab //p' <<<"$st")
-    ahead=0 behind=0
-    [[ $ab =~ \+([0-9]+)\ -([0-9]+) ]] && ahead=${BASH_REMATCH[1]} behind=${BASH_REMATCH[2]}
-    stash=$(sed -n 's/^# stash //p' <<<"$st")
+    br="" oid="" ab="" stash=""
     conflicted=0 deleted=0 renamed=0 modified=0 staged=0 untracked=0
     while IFS= read -r l; do
         case $l in
+            "# branch.head "*) br=${l#"# branch.head "} ;;
+            "# branch.oid "*) oid=${l#"# branch.oid "} ;;
+            "# branch.ab "*) ab=${l#"# branch.ab "} ;;
+            "# stash "*) stash=${l#"# stash "} ;;
             u\ *) ((conflicted++)) ;;
             \?\ *) ((untracked++)) ;;
             [12]\ *)
@@ -92,6 +97,12 @@ if [[ -n $top ]]; then
                 ;;
         esac
     done <<<"$st"
+    if [[ $br == "(detached)" ]]; then
+        br=""; ((${#oid} >= 7)) && br=${oid:0:7}
+    fi
+    out+="${C_BRANCH} ${br}${R} "
+    ahead=0 behind=0
+    [[ $ab =~ \+([0-9]+)\ -([0-9]+) ]] && ahead=${BASH_REMATCH[1]} behind=${BASH_REMATCH[2]}
     s=""
     ((conflicted)) && s+="="
     [[ -n $stash && $stash != 0 ]] && s+='$'
@@ -104,13 +115,13 @@ if [[ -n $top ]]; then
     elif ((ahead)); then s+="⇡"
     elif ((behind)); then s+="⇣"
     fi
-    [[ -n $s ]] && out+="$(fg "$status")${s}${R} "
+    [[ -n $s ]] && out+="${C_STATUS}${s}${R} "
 fi
 
 # --- model + context ------------------------------------------------------------
-out+="$(fg "$muted")${model}${R}"
+out+="${C_MUTED}${model}${R}"
 if [[ -n $pct ]]; then
-    c=$(fg "$muted")
+    c=$C_MUTED
     (( pct >= 70 )) && c=$YELLOW
     (( pct >= 90 )) && c=$RED
     out+=" ${c}󰍛 ${pct}%${R}"
