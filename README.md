@@ -12,3 +12,8 @@
 - ~~Grub theme~~
 - ~~Notification manager~~
 - ~~**Add mangohud config into git and change the config**~~
+
+### Tests
+
+`tests/run.sh` runs the script tests (plain bash, no bats needed); `tests/run.sh statusline` runs one file.
+The Claude status line is checked against golden output in `tests/golden/statusline/`.
