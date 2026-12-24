@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# aos-inbox-send "<text>": POST the text to AgenticOS' quick capture (POST /api/inbox), used by aos-inbox.qml (SUPER+N).
+# The dashboard token is read from a file Levi creates himself (mode 600); it never goes on a command line or into output.
+# Overrides (e.g. for a scratch instance): AOS_URL (default http://localhost:8787), AOS_TOKEN_FILE.
+# Exit: 0 sent, 2 empty text, 3 token file missing / empty, 4 AgenticOS not reachable, 5 refused (HTTP status on stdout).
+set -uo pipefail
+url="${AOS_URL:-http://localhost:8787}"
+token_file="${AOS_TOKEN_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/agenticos/web-token}"
+text="${1-}"
+[[ -n "${text//[[:space:]]/}" ]] || exit 2
+[[ -r "$token_file" ]] || exit 3
+token="$(tr -d '[:space:]' <"$token_file")"
+[[ -n "$token" ]] || exit 3
+body="$(jq -n --arg text "$text" '{text: $text, source: "hotkey"}')"
+# header via process substitution, body via stdin: neither shows up in the process list
+code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 \
+  -H @<(printf 'Authorization: Bearer %s\n' "$token") -H 'Content-Type: application/json' \
+  --data-binary @- "$url/api/inbox" <<<"$body" 2>/dev/null)" || exit 4
+[[ "$code" == 2* ]] && exit 0
+echo "$code"
+exit 5
