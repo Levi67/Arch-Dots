@@ -4,15 +4,8 @@
 set -uo pipefail
 
 tag="theme"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper"
-state="${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper"
-logfile="$state/wallpaper.log"
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib.sh"   # cache, state, log, fail
 
-mkdir -p "$cache" "$state"
-
-# ---- logging: stderr (-> journal / terminal) + log file ----
-log()  { local lvl="$1"; shift; printf '%s [%s] [%-5s] %s\n' "$(date '+%F %T')" "$tag" "$lvl" "$*" | tee -a "$logfile" >&2; }
-fail() { log ERROR "$*"; exit 1; }
 # run a command, log it and its output, return its exit code
 run() {
     log CMD "$*"
@@ -106,8 +99,9 @@ for f in "$qs_theme" "$kitty_colors" "$cava_theme"; do
 done
 
 if [ -f "$kitty_colors" ]; then
-    get() { awk -v k="$1" '$1==k{print $2}' "$kitty_colors"; }
-    log INFO "palette: background=$(get background) foreground=$(get foreground) accent(color4)=$(get color4) inactive(color8)=$(get color8)"
+    log INFO "palette: $(awk '$1 in want { v[$1] = $2 }
+        BEGIN { want["background"]; want["foreground"]; want["color4"]; want["color8"] }
+        END { printf "background=%s foreground=%s accent(color4)=%s inactive(color8)=%s", v["background"], v["foreground"], v["color4"], v["color8"] }' "$kitty_colors")"
 fi
 
 # ---- reload kitty (Quickshell reloads itself when Theme.qml changes) ----

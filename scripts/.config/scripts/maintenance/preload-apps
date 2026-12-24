@@ -16,9 +16,12 @@ paths=(
     "$steam/clientui"
 )
 
-start=$(date +%s.%N)
+start=${EPOCHREALTIME/./}   # microseconds
 existing=()
 for p in "${paths[@]}"; do [ -e "$p" ] && existing+=("$p"); done
+# without paths, find would walk the current directory instead
+((${#existing[@]})) || { echo "preloaded 0 MB in 0.0s (none of the apps is installed)"; exit 0; }
 find "${existing[@]}" -type f -print0 2>/dev/null | xargs -0 -r cat > /dev/null 2>&1
 mb=$(du -scmL "${existing[@]}" 2>/dev/null | tail -1 | cut -f1)
-printf 'preloaded %s MB in %.1fs\n' "$mb" "$(echo "$(date +%s.%N) - $start" | bc)"
+ds=$(( (${EPOCHREALTIME/./} - start + 50000) / 100000 ))   # tenths of a second, rounded
+printf 'preloaded %s MB in %d.%ds\n' "$mb" $((ds / 10)) $((ds % 10))

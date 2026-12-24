@@ -11,13 +11,7 @@
 set -uo pipefail
 
 tag="set"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper"
-state="${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper"
-logfile="$state/wallpaper.log"
-mkdir -p "$cache" "$state"
-
-log()  { local lvl="$1"; shift; printf '%s [%s] [%-5s] %s\n' "$(date '+%F %T')" "$tag" "$lvl" "$*" | tee -a "$logfile" >&2; }
-fail() { log ERROR "$*"; exit 1; }
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib.sh"   # cache, state, log, fail
 
 log INFO "=== wallpaper-set started (pid $$) ==="
 

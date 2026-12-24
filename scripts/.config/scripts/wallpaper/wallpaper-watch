@@ -3,19 +3,15 @@
 set -uo pipefail
 
 tag="watch"
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper"
-state="${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper"
-logfile="$state/wallpaper.log"
 dir="$(dirname "$(readlink -f "$0")")"   # folder this script lives in
-symlink_path="/home/levi/.cache/wallpaper/current_symlink"
-mkdir -p "$cache" "$state"
+source "$dir/lib.sh"   # cache, state, log, fail
+# fixed path: hypr/.config/hypr/hyprlock.conf reads the wallpaper from here
+symlink_path="$HOME/.cache/wallpaper/current_symlink"
 
 # keep the log from growing forever (1 MB, one old copy)
 if [ -f "$logfile" ] && [ "$(stat -c %s "$logfile")" -gt 1048576 ]; then
     mv -f "$logfile" "$logfile.old"
 fi
-
-log() { local lvl="$1"; shift; printf '%s [%s] [%-5s] %s\n' "$(date '+%F %T')" "$tag" "$lvl" "$*" | tee -a "$logfile" >&2; }
 
 log INFO "=== watcher started (pid $$) ==="
 log INFO "script folder: $dir"
