@@ -27,18 +27,20 @@ done
 [ -d "$cache" ] || exit 0
 before=$(du -sm "$cache" | cut -f1)
 
-installed="$(pacman -Qq)"
-is_installed() { grep -qxF -- "$1" <<<"$installed"; }
+# one lookup table instead of a grep over the whole package list per name
+declare -A installed=()
+while IFS= read -r p; do [ -n "$p" ] && installed[$p]=1; done < <(pacman -Qq)
+is_installed() { [ -n "${installed[$1]:-}" ]; }
 
 for d in "$cache"/*/; do
     d="${d%/}"
-    name="$(basename "$d")"
+    name="${d##*/}"
 
     # 1. not installed: none of the folder's package names (split packages too) is installed
-    names="$name"
-    [ -f "$d/.SRCINFO" ] && names="$names $(awk -F' = ' '/^pkgname = /{print $2}' "$d/.SRCINFO")"
+    names=("$name")
+    [ -f "$d/.SRCINFO" ] && mapfile -t -O 1 names < <(awk -F' = ' '/^pkgname = /{print $2}' "$d/.SRCINFO")
     keep=0
-    for n in $names; do is_installed "$n" && { keep=1; break; }; done
+    for n in "${names[@]}"; do is_installed "$n" && { keep=1; break; }; done
     if [ "$keep" = 0 ]; then
         echo "not installed: $name"
         rm -rf "$d"

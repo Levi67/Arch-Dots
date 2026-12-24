@@ -42,35 +42,54 @@ check_window() {
 }
 
 check_all_windows() {
-    hyprctl clients -j 2>/dev/null | jq -r '.[] | "\(.pid) \(.class)"' |
-        while read -r pid class; do printf '%s %s\n' "$pid" "$class"; done
+    hyprctl clients -j 2>/dev/null | jq -r '.[] | "\(.pid) \(.class)"'
 }
 
-while :; do
-    sock="$(ls -t "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/.socket2.sock 2>/dev/null | head -n1)"
-    if [ -z "$sock" ]; then
-        sleep 5
-        continue
-    fi
-    export HYPRLAND_INSTANCE_SIGNATURE="$(basename "$(dirname "$sock")")"
-    log "listening on $sock"
+# newest Hyprland event socket (the running instance), empty if none
+newest_socket() {
+    local s newest=""
+    for s in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/hypr/*/.socket2.sock; do
+        [ -S "$s" ] || continue
+        if [ -z "$newest" ] || [ "$s" -nt "$newest" ]; then newest="$s"; fi
+    done
+    printf '%s' "$newest"
+}
 
-    # games that were already open when we started
-    while read -r pid class; do check_window "$pid" "$class"; done < <(check_all_windows)
+# "openwindow>>ADDR,WORKSPACE,CLASS,TITLE" -> addr=0xADDR class=CLASS (globals, no subshell)
+parse_openwindow() {
+    local rest="${1#openwindow>>}"
+    addr="0x${rest%%,*}"
+    rest="${rest#*,}"; rest="${rest#*,}"
+    class="${rest%%,*}"
+}
 
-    while IFS= read -r ev; do
-        case "$ev" in
-            openwindow\>\>*)
-                rest="${ev#openwindow>>}"
-                addr="0x${rest%%,*}"
-                rest="${rest#*,}"; rest="${rest#*,}"
-                class="${rest%%,*}"
-                pid="$(hyprctl clients -j 2>/dev/null | jq -r --arg a "$addr" '.[] | select(.address == $a) | .pid')"
-                check_window "$pid" "$class"
-                ;;
-        esac
-    done < <(socat -u "UNIX-CONNECT:$sock" - 2>/dev/null)
+main() {
+    while :; do
+        sock="$(newest_socket)"
+        if [ -z "$sock" ]; then
+            sleep 5
+            continue
+        fi
+        export HYPRLAND_INSTANCE_SIGNATURE="$(basename "$(dirname "$sock")")"
+        log "listening on $sock"
 
-    log "event socket closed (Hyprland restarted?), reconnecting"
-    sleep 2
-done
+        # games that were already open when we started
+        while read -r pid class; do check_window "$pid" "$class"; done < <(check_all_windows)
+
+        while IFS= read -r ev; do
+            case "$ev" in
+                openwindow\>\>*)
+                    parse_openwindow "$ev"
+                    pid="$(hyprctl clients -j 2>/dev/null | jq -r --arg a "$addr" '.[] | select(.address == $a) | .pid')"
+                    check_window "$pid" "$class"
+                    ;;
+            esac
+        done < <(socat -u "UNIX-CONNECT:$sock" - 2>/dev/null)
+
+        log "event socket closed (Hyprland restarted?), reconnecting"
+        sleep 2
+    done
+}
+
+# sourced by tests/game-watch.test.sh: functions only
+[ "${BASH_SOURCE[0]}" = "$0" ] && main
