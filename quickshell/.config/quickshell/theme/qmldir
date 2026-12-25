@@ -6,3 +6,4 @@ ConfigFile 1.0 ConfigFile.qml
 singleton NightLight 1.0 NightLight.qml
 singleton Rgb 1.0 Rgb.qml
 singleton BarData 1.0 BarData.qml
+singleton BudsHandoff 1.0 BudsHandoff.qml

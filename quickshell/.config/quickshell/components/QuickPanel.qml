@@ -1,6 +1,6 @@
 // components/QuickPanel.qml
 // Quick settings dropdown under the status bubble: volume + output, Wi-Fi, Bluetooth,
-// night light, case RGB (+ brightness while on), power profile. The gear opens the full settings (SUPER+I).
+// night light, case RGB (+ brightness while on), Galaxy Buds handoff, power profile. The gear opens the full settings (SUPER+I).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -335,6 +335,15 @@ PanelWindow {
                     available: Rgb.available
                     page: "rgb"
                     onToggled: Rgb.toggle()
+                }
+                Tile {
+                    icon: "earbuds"
+                    title: "Buds handoff"
+                    subtitle: !BudsHandoff.available ? "Not installed" : !BudsHandoff.on ? "Off" : panel.sink && panel.sink.name.startsWith("bluez_output.B0_64_E0_F8_9A_AE") ? "Buds on PC" : "On"
+                    active: BudsHandoff.on
+                    available: BudsHandoff.available
+                    page: "network"
+                    onToggled: BudsHandoff.toggle()
                 }
             }
 
