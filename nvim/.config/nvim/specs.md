@@ -175,7 +175,7 @@ Claude Code runs in a **separate kitty window** (Hyprland tiled next to nvim).
 | **guess-indent.nvim** | detect indent per file |
 | **lazydev.nvim** | Lua LSP knows the nvim API (editing this config) |
 
-No terminal plugin and no DAP in v1 (debugging = later milestone).
+No terminal plugin in v1. DAP: nvim-dap + dap-ui + codelldb for Rust/C/C++ (`lua/plugins/dap.lua`); other adapters later.
 
 ---
 
@@ -244,12 +244,12 @@ No terminal plugin and no DAP in v1 (debugging = later milestone).
 | `fish/…/config.fish` | `set -gx EDITOR nvim`, `set -gx VISUAL nvim` |
 | `~/.gitconfig` (not in dots) | `core.editor = nvim` |
 | `mimeapps/.config/mimeapps.list` + `nvim/.local/share/applications/nvim-kitty.desktop` (`kitty -e nvim %F`) | `text/plain`, `text/x-*`, `application/json`, `application/x-shellscript`, etc. → nvim |
-| `install-packages.sh` | `neovim tree-sitter-cli ripgrep fd lazygit wl-clipboard unzip npm go rust qt6-declarative` (Mason needs npm, go, cargo, unzip; node comes from the installed `nodejs-lts-*`; `rust` not `rustup`, matching the system) |
+| `install-packages.sh` | `neovim tree-sitter-cli ripgrep fd lazygit wl-clipboard unzip npm go rustup qt6-declarative` (Mason needs npm, go, cargo, unzip; node comes from the installed `nodejs-lts-*`; `rustup` with stable + `rust-src clippy rustfmt`, decided 2026-12-25) |
 
 ---
 
 ## 9. Out of scope (v1)
-- DAP / debugging (future milestone: nvim-dap + dap-ui with codelldb, debugpy, delve, js-debug)
+- DAP for Python/Go/JS (debugpy, delve, js-debug). Rust/C/C++ debugging with codelldb is done (dap.lua, 2026-12-25)
 - Terminal inside nvim
 - Inline AI ghost-text completion
 - noice.nvim

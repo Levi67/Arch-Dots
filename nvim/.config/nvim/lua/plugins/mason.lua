@@ -1,7 +1,7 @@
 -- Mason installs language servers, formatters and linters into
 -- ~/.local/share/nvim/mason (on first start, then keeps them updated).
 -- Exceptions (from the system): qmlls/qmlformat (qt6-declarative),
--- rustfmt (rust), fish_indent (fish).
+-- rustfmt/cargo/clippy (rustup toolchain), fish_indent (fish).
 return {
   {
     "mason-org/mason.nvim",
@@ -25,6 +25,8 @@ return {
         -- formatters / linters
         "prettierd", "stylua", "shfmt", "shellcheck", "clang-format",
         "goimports", "gofumpt",
+        -- debug adapters
+        "codelldb",
       },
       run_on_start = false, -- we trigger it below (it's lazy-loaded after VimEnter)
     },

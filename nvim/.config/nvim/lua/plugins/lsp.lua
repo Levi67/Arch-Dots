@@ -40,7 +40,17 @@ return {
         },
       })
       vim.lsp.config("rust_analyzer", {
-        settings = { ["rust-analyzer"] = { check = { command = "clippy" } } },
+        settings = {
+          ["rust-analyzer"] = {
+            check = { command = "clippy" }, -- clippy lints on save
+            cargo = { allFeatures = true, buildScripts = { enable = true } },
+            procMacro = { enable = true },
+            inlayHints = {
+              closingBraceHints = { minLines = 25 },
+              lifetimeElisionHints = { enable = "skip_trivial" },
+            },
+          },
+        },
       })
       -- let ruff handle hover-free linting, basedpyright does types
       vim.lsp.config("ruff", {
@@ -87,6 +97,14 @@ return {
           map("K", function() vim.lsp.buf.hover() end, "Hover docs")
           map("<leader>ca", vim.lsp.buf.code_action, "Code action", { "n", "x" })
           map("<leader>cr", vim.lsp.buf.rename, "Rename symbol")
+          -- inlay hints (types, parameter names): on by default, <leader>uh toggles
+          local client = vim.lsp.get_client_by_id(ev.data.client_id)
+          if client and client:supports_method("textDocument/inlayHint") then
+            vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
+            map("<leader>uh", function()
+              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }), { bufnr = 0 })
+            end, "Toggle inlay hints")
+          end
         end,
       })
     end,

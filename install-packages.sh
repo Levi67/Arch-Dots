@@ -55,12 +55,16 @@ PACMAN_PKGS=(
     unzip
     npm
     go
-    rust
+    rustup
     qt6-declarative
 )
 
 echo "=== Installing Official Packages ==="
 sudo pacman -S --needed --noconfirm "${PACMAN_PKGS[@]}"
+
+# Rust toolchain via rustup (cargo, rustc, clippy, rustfmt + std sources for rust-analyzer)
+rustup default stable
+rustup component add rust-src clippy rustfmt
 
 # 4. AUR Packages
 AUR_PKGS=(
