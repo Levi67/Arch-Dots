@@ -1,0 +1,12 @@
+[Unit]
+Description=Switch default audio output to the Galaxy Buds when they connect
+After=pipewire-pulse.service wireplumber.service
+
+[Service]
+Environment=PATH=/usr/local/bin:/usr/bin
+ExecStart=%h/.config/scripts/audio/buds-autosink
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

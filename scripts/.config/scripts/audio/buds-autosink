@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Switch the default audio output to the Galaxy Buds when they connect (e.g. after
+# a seuil handoff) and back to the Arctis when they leave. Acts only on connect /
+# disconnect, so a manual output choice in between is left alone.
+set -u
+
+BUDS_PREFIX="bluez_output.B0_64_E0_F8_9A_AE"
+FALLBACK="alsa_output.usb-SteelSeries_Arctis_Nova_Pro_Wireless-00.analog-stereo"
+
+buds_sink() { pactl list short sinks | awk -v p="$BUDS_PREFIX" 'index($2, p) == 1 {print $2; exit}'; }
+has_sink() { pactl list short sinks | awk -v s="$1" '$2 == s {f=1} END {exit !f}'; }
+
+check() {
+    local now
+    now="$(buds_sink)"
+    if [[ -n "$now" && -z "$prev" ]]; then
+        pactl set-default-sink "$now" && echo "buds connected: default -> $now"
+    elif [[ -z "$now" && -n "$prev" ]]; then
+        if has_sink "$FALLBACK"; then
+            pactl set-default-sink "$FALLBACK" && echo "buds gone: default -> $FALLBACK"
+        else
+            echo "buds gone: $FALLBACK absent, leaving default to WirePlumber"
+        fi
+    fi
+    prev="$now"
+}
+
+prev="$(buds_sink)"
+echo "watching; buds sink at start: ${prev:-none}"
+pactl subscribe | while read -r line; do
+    case "$line" in
+        *"on sink #"*) sleep 0.5; check ;;
+    esac
+done
