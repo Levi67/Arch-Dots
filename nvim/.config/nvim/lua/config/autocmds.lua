@@ -4,7 +4,7 @@ local group = vim.api.nvim_create_augroup("user_config", { clear = true })
 -- briefly highlight yanked text
 au("TextYankPost", {
   group = group,
-  callback = function() vim.hl.on_yank() end,
+  callback = function() vim.hl.hl_op() end,
 })
 
 -- reload files changed on disk (Claude Code / git in another window)
