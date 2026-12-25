@@ -1,6 +1,8 @@
 [Unit]
 Description=Switch default audio output to the Galaxy Buds when they connect
-After=pipewire-pulse.service wireplumber.service
+# runs exactly while seuil runs (the quick panel tile toggles seuil.service only)
+BindsTo=seuil.service
+After=seuil.service pipewire-pulse.service wireplumber.service
 
 [Service]
 Environment=PATH=/usr/local/bin:/usr/bin
@@ -9,4 +11,4 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=default.target
+WantedBy=seuil.service

@@ -1,6 +1,6 @@
 // Galaxy Buds handoff (seuil): on = the PC takes the Buds from the phone when it plays audio
 // (seuil.service) and the default output follows them (buds-autosink.service). The toggle
-// enables/disables both user units, so the choice survives a reboot.
+// enables/disables seuil.service (buds-autosink follows it), so the choice survives a reboot.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -9,7 +9,8 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property var units: ["seuil.service", "buds-autosink.service"]
+    // buds-autosink.service is BindsTo= + WantedBy=seuil.service, so it follows seuil
+    readonly property var units: ["seuil.service"]
     property bool on: false
     property bool available: false        // seuil.service is installed
 
